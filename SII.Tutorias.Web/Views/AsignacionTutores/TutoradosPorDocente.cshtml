@@ -1,0 +1,201 @@
+@model SII.Tutorias.Web.Models.ViewModels.TutoradosPorDocenteViewModel
+
+@{
+    ViewData["Title"] = "Alumnos por Tutor";
+    int totalDocentes = Model.Docentes.Count;
+    int totalAlumnosAsignados = Model.Docentes.Sum(d => d.TotalTutorados);
+}
+
+
+<div class="row mb-3">
+    <div class="col-12">
+        <h2 class="fw-bold text-dark"><i class="bi bi-people-fill text-primary me-2"></i>Alumnos Asignados por Tutor</h2>
+        <p class="text-secondary">Consulta detallada de tutorados activos, ocupación y alertas por cada profesor tutor.</p>
+    </div>
+</div>
+
+<!-- Resumen General -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="card shadow-sm border-0 card-metric border-primary">
+            <div class="card-body">
+                <span class="text-muted text-uppercase fw-semibold small">Tutores Activos</span>
+                <h2 class="fw-bold text-dark mb-0">@totalDocentes</h2>
+                <small class="text-muted">Docentes registrados</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card shadow-sm border-0 card-metric border-success">
+            <div class="card-body">
+                <span class="text-muted text-uppercase fw-semibold small">Total Tutorados</span>
+                <h2 class="fw-bold text-success mb-0">@totalAlumnosAsignados</h2>
+                <small class="text-muted">Alumnos con tutor activo</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Selector por Pestañas de cada Tutor y Listado -->
+<div class="row g-4">
+    <!-- Lista lateral de Tutores -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-semibold text-dark">
+                    <i class="bi bi-person-lines-fill text-primary me-1"></i> Profesores Tutores
+                </h5>
+            </div>
+            <div class="list-group list-group-flush" id="tutorTabs" role="tablist">
+                @foreach (var docente in Model.Docentes)
+                {
+                    bool esActivo = docente.DocenteId == Model.DocenteSeleccionadoId;
+                    string badgeColor = docente.TotalTutorados >= docente.MaxTutorados
+                        ? "bg-danger"
+                        : (docente.TotalTutorados >= 30 ? "bg-warning text-dark" : "bg-primary");
+
+                    <button class="list-group-item list-group-item-action py-3 @(esActivo ? "active" : "")"
+                            id="tab-@docente.DocenteId"
+                            data-bs-toggle="list"
+                            data-bs-target="#pane-@docente.DocenteId"
+                            type="button"
+                            role="tab">
+                        <div class="d-flex w-100 justify-content-between align-items-center mb-1">
+                            <h6 class="mb-0 fw-bold">@docente.NombreCompleto</h6>
+                            <span class="badge @badgeColor rounded-pill">
+                                @docente.TotalTutorados / @docente.MaxTutorados
+                            </span>
+                        </div>
+                        <div class="d-flex w-100 justify-content-between align-items-center small opacity-75">
+                            <span><i class="bi bi-envelope me-1"></i>@docente.CorreoInstitucional</span>
+                            <span>Clave: @docente.DocenteId</span>
+                        </div>
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Detalle de Alumnos del Tutor Seleccionado -->
+    <div class="col-lg-8">
+        <div class="tab-content" id="tutorTabsContent">
+            @foreach (var docente in Model.Docentes)
+            {
+                bool esActivo = docente.DocenteId == Model.DocenteSeleccionadoId;
+                string progressColor = docente.TotalTutorados >= docente.MaxTutorados
+                    ? "bg-danger"
+                    : (docente.TotalTutorados >= 30 ? "bg-warning" : "bg-success");
+
+                <div class="tab-pane fade @(esActivo ? "show active" : "")"
+                     id="pane-@docente.DocenteId"
+                     role="tabpanel">
+
+                    <!-- Encabezado de Cupo del Tutor -->
+                    <div class="card shadow-sm border-0 mb-3">
+                        <div class="card-body">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                                <div>
+                                    <h5 class="fw-bold mb-0 text-dark">
+                                        <i class="bi bi-person-workspace text-primary me-1"></i> @docente.NombreCompleto
+                                    </h5>
+                                    <small class="text-muted">@docente.CorreoInstitucional | ID: @docente.DocenteId</small>
+                                </div>
+                                <div class="text-end mt-2 mt-sm-0">
+                                    <span class="fs-5 fw-bold">@docente.TotalTutorados</span>
+                                    <span class="text-muted">/ @docente.MaxTutorados tutorados</span>
+                                    <span class="badge bg-light text-dark border ms-2">
+                                        Cupo libre: @docente.CupoDisponible
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar @progressColor"
+                                     role="progressbar"
+                                     style="width: @docente.PorcentajeOcupacion.ToString(System.Globalization.CultureInfo.InvariantCulture)%;"
+                                     aria-valuenow="@docente.TotalTutorados"
+                                     aria-valuemin="0"
+                                     aria-valuemax="@docente.MaxTutorados">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tabla de Alumnos Asignados -->
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0 fw-semibold text-dark">
+                                Listado de Alumnos Tutorados (@docente.TotalTutorados)
+                            </h6>
+                            <a asp-action="Index" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-plus-lg me-1"></i> Asignar más alumnos
+                            </a>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light text-muted small text-uppercase">
+                                    <tr>
+                                        <th>Matrícula</th>
+                                        <th>Estudiante</th>
+                                        <th>Carrera</th>
+                                        <th>Semestre / Grupo</th>
+                                        <th>Periodo</th>
+                                        <th>Alertas</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (docente.AlumnosAsignados.Count == 0)
+                                    {
+                                        <tr>
+                                            <td colspan="6" class="text-center py-5 text-muted">
+                                                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                                Este tutor aún no tiene alumnos asignados.
+                                            </td>
+                                        </tr>
+                                    }
+                                    else
+                                    {
+                                        foreach (var alumno in docente.AlumnosAsignados)
+                                        {
+                                            <tr>
+                                                <td class="fw-bold">@alumno.EstudianteId</td>
+                                                <td>
+                                                    <span class="fw-semibold">@alumno.NombreCompleto</span>
+                                                    @if (alumno.Semestre == 1)
+                                                    {
+                                                        <span class="badge bg-danger ms-1">1.er Sem</span>
+                                                    }
+                                                </td>
+                                                <td><span class="badge bg-light text-dark border">@alumno.CarreraClave</span></td>
+                                                <td>Sem. @alumno.Semestre - Gpo. @alumno.Grupo</td>
+                                                <td><span class="text-muted small">@alumno.PeriodoLectivo</span></td>
+                                                <td>
+                                                    @if (alumno.FaltaEstudioSocioeconomico)
+                                                    {
+                                                        <span class="badge bg-danger" title="Estudio socioeconómico pendiente">
+                                                            <i class="bi bi-clipboard-x"></i> Falta Estudio
+                                                        </span>
+                                                    }
+                                                    @if (alumno.EsVulnerable)
+                                                    {
+                                                        <span class="badge bg-warning text-dark ms-1" title="Alumno en condición de vulnerabilidad">
+                                                            <i class="bi bi-exclamation-circle"></i> Vulnerable
+                                                        </span>
+                                                    }
+                                                    @if (!alumno.FaltaEstudioSocioeconomico && !alumno.EsVulnerable)
+                                                    {
+                                                        <span class="badge bg-secondary-subtle text-secondary border">Al corriente</span>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+

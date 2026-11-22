@@ -1,0 +1,226 @@
+@model SII.Tutorias.Web.Models.ViewModels.AsignacionIndexViewModel
+
+@{
+    ViewData["Title"] = "Asignación de Tutores";
+}
+
+
+<div class="row mb-3">
+    <div class="col-12">
+        <h2 class="fw-bold text-dark"><i class="bi bi-person-check-fill text-primary me-2"></i>Asignación de Tutores Académicos</h2>
+        <p class="text-secondary">Control de distribución y tope máximo de 40 tutorados por docente para la Coordinación de Tutorías.</p>
+    </div>
+</div>
+
+@if (TempData["Exito"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-check-circle-fill me-2 fs-5"></i> @TempData["Exito"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i> @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+}
+
+<!-- Diagnóstico y Métricas Rápidas -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="card shadow-sm border-0 card-metric border-warning">
+            <div class="card-body">
+                <span class="text-muted text-uppercase fw-semibold small">Pendientes de Asignar</span>
+                <h2 class="fw-bold text-dark mb-0">@Model.TotalAlumnosSinTutor</h2>
+                <small class="text-muted">Total de alumnos sin tutor</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card shadow-sm border-0 card-metric border-danger">
+            <div class="card-body">
+                <span class="text-danger text-uppercase fw-semibold small">Rezago 1.er Semestre</span>
+                <h2 class="fw-bold text-danger mb-0">@Model.AlumnosPrimerSemestreSinTutor</h2>
+                <small class="text-danger fw-semibold">Prioritarios (Nuevo Ingreso)</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card shadow-sm border-0 card-metric border-primary">
+            <div class="card-body">
+                <span class="text-muted text-uppercase fw-semibold small">Tope por Profesor</span>
+                <h2 class="fw-bold text-primary mb-0">40</h2>
+                <small class="text-muted">Alumnos máximo por tutor</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtros Jerárquicos -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-semibold text-secondary"><i class="bi bi-funnel-fill me-1 text-primary"></i> Filtros de Búsqueda por Grupo</h5>
+    </div>
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label fw-bold small text-muted">Carrera / Programa:</label>
+                <select name="carrera" asp-items="Model.Carreras" class="form-select">
+                    <option value="">-- Todas las carreras --</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold small text-muted">Semestre:</label>
+                <select name="semestre" class="form-select">
+                    <option value="">-- Todos los semestres --</option>
+                    @for (int i = 1; i <= 10; i++)
+                    {
+                        <option value="@i" selected="@(Model.SemestreSeleccionado == i)">Semestre @i</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold small text-muted">Grupo:</label>
+                <input type="text" name="grupo" value="@Model.GrupoSeleccionado" class="form-control" placeholder="Ej. A, B, 101" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100 fw-semibold"><i class="bi bi-search me-1"></i> Filtrar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Panel de Asignación y Tabla -->
+<form method="post" asp-action="Asignar" id="formAsignacion">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="CarreraSeleccionada" value="@Model.CarreraSeleccionada" />
+    <input type="hidden" name="SemestreSeleccionado" value="@Model.SemestreSeleccionado" />
+    <input type="hidden" name="GrupoSeleccionado" value="@Model.GrupoSeleccionado" />
+
+    <!-- Barra de Selección de Docente -->
+    <div class="card shadow-sm border-0 mb-4 bg-white border-top border-primary border-3">
+        <div class="card-body py-4">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-6">
+                    <label class="form-label fw-bold text-dark">
+                        <i class="bi bi-person-badge-fill text-primary me-1"></i> Seleccionar Tutor Destino (Tope: 40):
+                    </label>
+                    <select asp-for="FormularioAsignacion.DocenteId" asp-items="Model.DocentesDisponibles" class="form-select form-select-lg border-primary" required>
+                        <option value="">-- Seleccione un profesor disponible --</option>
+                    </select>
+                </div>
+                <div class="col-lg-3">
+                    <label class="form-label fw-bold text-dark">Periodo Lectivo:</label>
+                    <input asp-for="FormularioAsignacion.PeriodoLectivo" class="form-control form-control-lg bg-light" readonly />
+                </div>
+                <div class="col-lg-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-success btn-lg w-100 fw-bold shadow-sm" id="btnConfirmar">
+                        <i class="bi bi-check2-all me-1"></i> Confirmar Asignación
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lista de Estudiantes Pendientes -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-semibold text-dark">
+                Alumnos Pendientes de Asignar (@Model.Estudiantes.Count)
+            </h5>
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="checkTodos">
+                <label class="form-check-label fw-bold text-muted" for="checkTodos">Seleccionar Todos</label>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light text-muted small text-uppercase">
+                    <tr>
+                        <th style="width: 50px;" class="text-center">#</th>
+                        <th>Matrícula</th>
+                        <th>Estudiante</th>
+                        <th>Carrera</th>
+                        <th>Semestre</th>
+                        <th>Grupo</th>
+                        <th>Estatus / Alertas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Estudiantes.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-emoji-smile fs-1 d-block mb-2 text-success"></i>
+                                No hay estudiantes pendientes con los filtros aplicados.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var item in Model.Estudiantes)
+                        {
+                            <tr class="@(item.Semestre == 1 ? "table-warning bg-opacity-25" : "")">
+                                <td class="text-center">
+                                    <input type="checkbox" 
+                                           name="FormularioAsignacion.EstudiantesSeleccionados" 
+                                           value="@item.EstudianteId" 
+                                           class="form-check-input check-estudiante" />
+                                </td>
+                                <td class="fw-bold">@item.EstudianteId</td>
+                                <td>
+                                    <span class="fw-semibold">@item.NombreCompleto</span>
+                                    @if (item.Semestre == 1)
+                                    {
+                                        <span class="badge bg-danger ms-2"><i class="bi bi-star-fill"></i> 1.er Semestre</span>
+                                    }
+                                </td>
+                                <td><span class="badge bg-light text-dark border">@item.CarreraClave</span></td>
+                                <td>Semestre @item.Semestre</td>
+                                <td>Grupo @item.Grupo</td>
+                                <td>
+                                    @if (item.FaltaEstudioSocioeconomico)
+                                    {
+                                        <span class="badge bg-danger" title="Estudio socioeconómico pendiente">
+                                            <i class="bi bi-clipboard-x"></i> Falta Estudio
+                                        </span>
+                                    }
+                                    @if (item.EsVulnerable)
+                                    {
+                                        <span class="badge bg-warning text-dark ms-1" title="Alumno en condición de vulnerabilidad">
+                                            <i class="bi bi-exclamation-circle"></i> Vulnerable
+                                        </span>
+                                    }
+                                    @if (!item.FaltaEstudioSocioeconomico && !item.EsVulnerable)
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary border">Sin observaciones</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        document.getElementById('checkTodos').addEventListener('change', function () {
+            const checks = document.querySelectorAll('.check-estudiante');
+            checks.forEach(c => c.checked = this.checked);
+        });
+
+        document.getElementById('formAsignacion').addEventListener('submit', function (e) {
+            const checks = document.querySelectorAll('.check-estudiante:checked');
+            if (checks.length === 0) {
+                e.preventDefault();
+                alert('Debe seleccionar al menos un estudiante marcando su casilla correspondiente.');
+            }
+        });
+    </script>
+}
