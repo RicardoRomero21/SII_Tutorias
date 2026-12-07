@@ -1,0 +1,229 @@
+@model SII.Tutorias.Web.Models.ViewModels.DocenteResumenViewModel
+
+@{
+    Layout = null;
+    int totalFaltaEstudio = Model.AlumnosAsignados.Count(a => a.FaltaEstudioSocioeconomico);
+    int totalVulnerables = Model.AlumnosAsignados.Count(a => a.EsVulnerable);
+    string fechaEmision = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lista de Tutorados - @Model.NombreCompleto</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <style>
+        body {
+            background-color: #f4f6f9;
+            color: #212529;
+            font-size: 0.9rem;
+        }
+        .sheet {
+            max-width: 960px;
+            margin: 1.5rem auto;
+            background: #ffffff;
+            padding: 2rem 2.25rem;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+        }
+        .header-band {
+            border-bottom: 3px solid #1b396a;
+            padding-bottom: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+        .brand-title {
+            color: #1b396a;
+        }
+        .tutor-meta {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 0.85rem 1rem;
+            margin-bottom: 1.25rem;
+        }
+        .signature-box {
+            margin-top: 3rem;
+            text-align: center;
+        }
+        .signature-line {
+            border-top: 1px solid #212529;
+            width: 280px;
+            margin: 0 auto 0.35rem auto;
+        }
+        @@media print {
+            body {
+                background: #ffffff;
+                font-size: 0.82rem;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .sheet {
+                margin: 0;
+                padding: 0;
+                border: none;
+                max-width: 100%;
+                box-shadow: none !important;
+            }
+            table {
+                page-break-inside: auto;
+            }
+            tr {
+                page-break-inside: avoid;
+                page-break-after: auto;
+            }
+            thead {
+                display: table-header-group;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Barra de acciones solo visible en pantalla -->
+    <div class="no-print bg-dark text-white py-2 px-4 d-flex justify-content-between align-items-center shadow-sm">
+        <div class="small">
+            <i class="bi bi-printer-fill me-2"></i>Vista previa oficial de lista de tutorados
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="DescargarListaCsv"
+               asp-route-docenteId="@Model.DocenteId"
+               class="btn btn-sm btn-success">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Descargar CSV
+            </a>
+            <button type="button" class="btn btn-sm btn-primary fw-semibold" onclick="window.print()">
+                <i class="bi bi-printer me-1"></i> Imprimir / Guardar como PDF
+            </button>
+            <a asp-action="TutoradosPorDocente"
+               asp-route-docenteId="@Model.DocenteId"
+               class="btn btn-sm btn-outline-light">
+                <i class="bi bi-arrow-left me-1"></i> Volver
+            </a>
+        </div>
+    </div>
+
+    <div class="sheet shadow-sm">
+        <!-- Encabezado Institucional -->
+        <div class="header-band d-flex justify-content-between align-items-start">
+            <div>
+                <h4 class="fw-bold brand-title mb-1">
+                    Sistema Integral de Información (SII)
+                </h4>
+                <div class="text-secondary fw-semibold">
+                    Coordinación Institucional de Tutorías Académicas — Lista Oficial de Alumnos Tutorados
+                </div>
+            </div>
+            <div class="text-end small text-muted">
+                <div><strong>Fecha de emisión:</strong> @fechaEmision</div>
+                <div><strong>Clave Tutor:</strong> @Model.DocenteId</div>
+            </div>
+        </div>
+
+        <!-- Datos del Docente Tutor -->
+        <div class="tutor-meta">
+            <div class="row g-2">
+                <div class="col-md-6">
+                    <strong>Docente Tutor:</strong> @Model.NombreCompleto
+                </div>
+                <div class="col-md-6">
+                    <strong>Correo Institucional:</strong> @Model.CorreoInstitucional
+                </div>
+                <div class="col-md-4">
+                    <strong>Tutorados Activos:</strong> @Model.TotalTutorados / @Model.MaxTutorados (@Model.PorcentajeOcupacion%)
+                </div>
+                <div class="col-md-4">
+                    <strong>Cupo Disponible:</strong> @Model.CupoDisponible
+                </div>
+                <div class="col-md-4">
+                    <strong>Alertas:</strong> @totalFaltaEstudio sin estudio | @totalVulnerables vulnerable(s)
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de Alumnos Asignados -->
+        <table class="table table-bordered table-sm align-middle mb-3">
+            <thead class="table-light text-uppercase small">
+                <tr>
+                    <th class="text-center" style="width: 40px;">#</th>
+                    <th>Matrícula</th>
+                    <th>Estudiante</th>
+                    <th class="text-center">Carrera</th>
+                    <th class="text-center">Sem / Gpo</th>
+                    <th class="text-center">Periodo</th>
+                    <th class="text-center">Fecha Asignación</th>
+                    <th>Alertas / Estatus</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.AlumnosAsignados.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">
+                            Este tutor no cuenta con alumnos activos asignados.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    int consecutivo = 1;
+                    foreach (var alumno in Model.AlumnosAsignados)
+                    {
+                        <tr>
+                            <td class="text-center">@consecutivo</td>
+                            <td class="fw-semibold">@alumno.EstudianteId</td>
+                            <td>
+                                @alumno.NombreCompleto
+                                @if (alumno.Semestre == 1)
+                                {
+                                    <span class="badge border border-danger text-danger ms-1">1.er Sem</span>
+                                }
+                            </td>
+                            <td class="text-center">@alumno.CarreraClave</td>
+                            <td class="text-center">@alumno.Semestre° - @alumno.Grupo</td>
+                            <td class="text-center">@alumno.PeriodoLectivo</td>
+                            <td class="text-center">@alumno.FechaAsignacion.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @if (alumno.FaltaEstudioSocioeconomico && alumno.EsVulnerable)
+                                {
+                                    <span class="fw-semibold text-danger">Falta Estudio</span>
+                                    <span> / </span>
+                                    <span class="fw-semibold text-warning-emphasis">Vulnerable</span>
+                                }
+                                else if (alumno.FaltaEstudioSocioeconomico)
+                                {
+                                    <span class="fw-semibold text-danger">Falta Estudio</span>
+                                }
+                                else if (alumno.EsVulnerable)
+                                {
+                                    <span class="fw-semibold text-warning-emphasis">Vulnerable</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Al corriente</span>
+                                }
+                            </td>
+                        </tr>
+                        consecutivo++;
+                    }
+                }
+            </tbody>
+        </table>
+
+        <!-- Espacio de Firma -->
+        <div class="row signature-box">
+            <div class="col-6">
+                <div class="signature-line"></div>
+                <div class="fw-semibold">@Model.NombreCompleto</div>
+                <div class="small text-muted">Profesor Tutor Académico</div>
+            </div>
+            <div class="col-6">
+                <div class="signature-line"></div>
+                <div class="fw-semibold">Coordinación Institucional de Tutorías</div>
+                <div class="small text-muted">Vo. Bo. / Sello</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

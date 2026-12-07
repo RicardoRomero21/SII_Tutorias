@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SII.Tutorias.Web.Models;
+using SII.Tutorias.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +11,7 @@ builder.Services.AddDbContext<TutoriasDbContext>(options =>
 });
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton<IExportacionTutoradosService, ExportacionTutoradosService>();
 
 var app = builder.Build();
 

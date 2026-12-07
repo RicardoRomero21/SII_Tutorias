@@ -4,16 +4,21 @@ using Microsoft.EntityFrameworkCore;
 using SII.Tutorias.Web.Models;
 using SII.Tutorias.Web.Models.Entities;
 using SII.Tutorias.Web.Models.ViewModels;
+using SII.Tutorias.Web.Services;
 
 namespace SII.Tutorias.Web.Controllers;
 
 public class AsignacionTutoresController : Controller
 {
     private readonly TutoriasDbContext _context;
+    private readonly IExportacionTutoradosService _exportacionService;
 
-    public AsignacionTutoresController(TutoriasDbContext context)
+    public AsignacionTutoresController(
+        TutoriasDbContext context,
+        IExportacionTutoradosService exportacionService)
     {
         _context = context;
+        _exportacionService = exportacionService;
     }
 
     [HttpGet]
@@ -125,6 +130,66 @@ public class AsignacionTutoresController : Controller
         };
 
         return View(viewModel);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> DescargarListaCsv(string? docenteId)
+    {
+        if (string.IsNullOrWhiteSpace(docenteId))
+            return BadRequest("Debe especificar la clave del docente.");
+
+        var docente = await ObtenerDocenteResumenAsync(docenteId);
+        if (docente is null)
+            return NotFound();
+
+        var archivo = _exportacionService.GenerarCsvTutorados(docente, DateTime.UtcNow);
+        return File(archivo.Contenido, archivo.ContentType, archivo.NombreArchivo);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ImprimirListaDocente(string? docenteId)
+    {
+        if (string.IsNullOrWhiteSpace(docenteId))
+            return BadRequest("Debe especificar la clave del docente.");
+
+        var docente = await ObtenerDocenteResumenAsync(docenteId);
+        if (docente is null)
+            return NotFound();
+
+        return View(docente);
+    }
+
+    private Task<DocenteResumenViewModel?> ObtenerDocenteResumenAsync(string docenteId)
+    {
+        return _context.Docentes
+            .AsNoTracking()
+            .Where(d => d.Activo && d.DocenteId == docenteId)
+            .Select(d => new DocenteResumenViewModel
+            {
+                DocenteId = d.DocenteId,
+                NombreCompleto = d.Nombre + " " + d.Apellido,
+                CorreoInstitucional = d.CorreoInstitucional,
+                MaxTutorados = d.MaxTutorados,
+                AlumnosAsignados = d.Asignaciones
+                    .Where(a => a.Estatus == EstatusAsignacion.Activo)
+                    .OrderBy(a => a.Estudiante.Semestre)
+                    .ThenBy(a => a.Estudiante.Apellido)
+                    .Select(a => new AlumnoTutoradoViewModel
+                    {
+                        AsignacionId = a.AsignacionId,
+                        EstudianteId = a.EstudianteId,
+                        NombreCompleto = a.Estudiante.Nombre + " " + a.Estudiante.Apellido,
+                        CarreraClave = a.Estudiante.CarreraClave,
+                        Semestre = a.Estudiante.Semestre,
+                        Grupo = a.Estudiante.Grupo,
+                        PeriodoLectivo = a.PeriodoLectivo,
+                        FechaAsignacion = a.FechaAsignacion,
+                        FaltaEstudioSocioeconomico = !a.Estudiante.EstudioSocioeconomicoCompleto,
+                        EsVulnerable = a.Estudiante.Vulnerabilidad
+                    })
+                    .ToList()
+            })
+            .FirstOrDefaultAsync();
     }
 
     private async Task<AsignacionIndexViewModel> ConstruirIndexViewModelAsync(string? carrera, int? semestre, string? grupo)

@@ -122,13 +122,40 @@
 
                     <!-- Tabla de Alumnos Asignados -->
                     <div class="card shadow-sm border-0">
-                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                             <h6 class="mb-0 fw-semibold text-dark">
                                 Listado de Alumnos Tutorados (@docente.TotalTutorados)
                             </h6>
-                            <a asp-action="Index" class="btn btn-sm btn-outline-primary">
-                                <i class="bi bi-plus-lg me-1"></i> Asignar más alumnos
-                            </a>
+                            <div class="d-flex flex-wrap gap-2">
+                                @if (docente.TotalTutorados > 0)
+                                {
+                                    <a asp-action="DescargarListaCsv"
+                                       asp-route-docenteId="@docente.DocenteId"
+                                       class="btn btn-sm btn-success"
+                                       title="Descargar lista en formato CSV compatible con Excel">
+                                        <i class="bi bi-file-earmark-spreadsheet me-1"></i> Descargar CSV
+                                    </a>
+                                    <a asp-action="ImprimirListaDocente"
+                                       asp-route-docenteId="@docente.DocenteId"
+                                       target="_blank"
+                                       class="btn btn-sm btn-outline-danger"
+                                       title="Abrir vista oficial para imprimir o guardar como PDF">
+                                        <i class="bi bi-file-earmark-pdf me-1"></i> Imprimir / PDF
+                                    </a>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled title="Este tutor no tiene alumnos asignados">
+                                        <i class="bi bi-file-earmark-spreadsheet me-1"></i> Descargar CSV
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled title="Este tutor no tiene alumnos asignados">
+                                        <i class="bi bi-file-earmark-pdf me-1"></i> Imprimir / PDF
+                                    </button>
+                                }
+                                <a asp-action="Index" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-plus-lg me-1"></i> Asignar más alumnos
+                                </a>
+                            </div>
                         </div>
                         <div class="table-responsive">
                             <table class="table table-hover align-middle mb-0">
