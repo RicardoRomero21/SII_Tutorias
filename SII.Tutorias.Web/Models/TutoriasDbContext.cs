@@ -24,5 +24,10 @@ public class TutoriasDbContext : DbContext
 
         modelBuilder.Entity<Estudiante>()
             .HasIndex(e => new { e.CarreraClave, e.Semestre, e.Grupo });
+
+        modelBuilder.Entity<Estudiante>()
+            .Property(e => e.Genero)
+            .HasConversion<string>()
+            .HasMaxLength(15);
     }
 }

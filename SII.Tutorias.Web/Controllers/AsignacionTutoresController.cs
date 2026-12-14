@@ -159,6 +159,32 @@ public class AsignacionTutoresController : Controller
         return View(docente);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> ReporteGenero()
+    {
+        var resumenPorCarrera = await _context.Estudiantes
+            .AsNoTracking()
+            .GroupBy(e => e.CarreraClave)
+            .OrderBy(g => g.Key)
+            .Select(g => new CarreraGeneroResumenViewModel
+            {
+                CarreraClave = g.Key,
+                PrimerSemestreHombres = g.Count(e => e.Semestre == 1 && e.Genero == GeneroEstudiante.Hombre),
+                PrimerSemestreMujeres = g.Count(e => e.Semestre == 1 && e.Genero == GeneroEstudiante.Mujer),
+                SegundoEnAdelanteHombres = g.Count(e => e.Semestre >= 2 && e.Genero == GeneroEstudiante.Hombre),
+                SegundoEnAdelanteMujeres = g.Count(e => e.Semestre >= 2 && e.Genero == GeneroEstudiante.Mujer)
+            })
+            .ToListAsync();
+
+        var viewModel = new ReporteGeneroViewModel
+        {
+            FechaGeneracion = DateTime.Now,
+            Carreras = resumenPorCarrera
+        };
+
+        return View(viewModel);
+    }
+
     private Task<DocenteResumenViewModel?> ObtenerDocenteResumenAsync(string docenteId)
     {
         return _context.Docentes

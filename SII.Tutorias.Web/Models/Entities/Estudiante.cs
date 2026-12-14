@@ -3,6 +3,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace SII.Tutorias.Web.Models.Entities;
 
+public enum GeneroEstudiante { Hombre, Mujer }
+
 [Table("Estudiantes")]
 public class Estudiante
 {
@@ -28,6 +30,9 @@ public class Estudiante
     [Required]
     [StringLength(10)]
     public string Grupo { get; set; } = null!;
+
+    [Required]
+    public GeneroEstudiante Genero { get; set; } = GeneroEstudiante.Hombre;
 
     public bool EstudioSocioeconomicoCompleto { get; set; } = false;
 
